@@ -6,8 +6,9 @@ on:
       days:
         description: "How many days back to look for resolved questions"
         default: "30"
-  schedule:
-    - cron: "0 6 * * 1" # weekly, Monday morning
+  # schedule disabled by HydraBot (free-tier quota is reserved for prize tournaments)
+  # schedule:
+  #   - cron: "0 6 * * 1" # weekly, Monday morning
 
 # Add concurrency group to prevent parallel runs
 concurrency:
@@ -42,6 +43,7 @@ jobs:
             --summary review.md
         env:
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Show the summary in the run page
         run: cat review.md >> $GITHUB_STEP_SUMMARY
       - name: Keep the review

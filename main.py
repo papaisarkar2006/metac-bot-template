@@ -16,6 +16,7 @@ from bot_helpers import (
 
 silence_noisy_dependencies()
 
+import hydra_ratelimit  # noqa: F401  (patches GeneralLlm for Gemini free-tier limits)
 from forecasting_tools import (
     AskNewsSearcher,
     BinaryQuestion,
@@ -712,23 +713,23 @@ if __name__ == "__main__":
     # uncomment and edit to pin specific models.
     template_bot = FallTemplateBot2026(
         research_reports_per_question=1,
-        predictions_per_research_report=5,
+        predictions_per_research_report=3,
         use_research_summary_to_forecast=False,
         publish_reports_to_metaculus=publish_to_metaculus,
         folder_to_save_reports_to=None,
         skip_previously_forecasted_questions=True,
         extra_metadata_in_explanation=True,
-        # llms={
-        #     "default": GeneralLlm(
-        #         model="openrouter/openai/gpt-4o",
-        #         temperature=0.3,
-        #         timeout=40,
-        #         allowed_tries=2,
-        #     ),
-        #     "summarizer": "openai/gpt-4o-mini",
-        #     "researcher": "asknews/news-summaries",
-        #     "parser": "openai/gpt-4o-mini",
-        # },
+        llms={  # HydraBot warm-up: free Gemini tier (paced by hydra_ratelimit) + Exa search
+            "default": GeneralLlm(
+                model="gemini/gemini-3.8-flash",
+                temperature=0.3,
+                timeout=180,
+                allowed_tries=3,
+            ),
+            "summarizer": GeneralLlm(model="gemini/gemma-4-31b-it", temperature=0.2, timeout=180, allowed_tries=3),
+            "researcher": "smart-searcher/gemini/gemini-3.6-flash",
+            "parser": GeneralLlm(model="gemini/gemma-4-31b-it", temperature=0, timeout=180, allowed_tries=3),
+        },
     )
 
     # Per-mode tournament URL shown in the summary banner footer. These
